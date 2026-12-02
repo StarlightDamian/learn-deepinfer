@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Compare three ways to generate tokens in the Learn DeepInfer teaching simulator.">
+  <title>Inference simulator · Learn DeepInfer</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./assets/inference.css">
+  <script defer src="./assets/inference.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main" data-copy="skip">Skip to content</a>
+  <header class="site-header">
+    <div class="shell topbar">
+      <a class="brand" href="./index.html" data-local-link="home">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        Learn DeepInfer
+      </a>
+      <nav class="site-nav" aria-label="Course resources" data-label="nav">
+        <a href="#source-map" data-copy="navSource">Source map</a>
+        <a href="#slides" data-copy="navSlides">Slides</a>
+      </nav>
+      <nav class="language" aria-label="Language" data-label="language">
+        <a href="./index.html" lang="en" data-language="en" aria-current="true">English</a>
+        <a href="./index.html?lang=zh" lang="zh-CN" data-language="zh">简体中文</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="shell" id="main">
+    <header class="page-title">
+      <h1 data-copy="title">Inference simulator</h1>
+      <p data-copy="intro">Ask “Why is the sky blue?” and watch an answer arrive in small pieces called tokens. That work is inference. The model reads your prompt first. A KV cache saves pieces of earlier work for the model to reuse.</p>
+    </header>
+
+    <noscript>
+      <div class="fallback">
+        <p>Default example. With a 512-token prompt, one request, and 75% draft acceptance, the simulated times to 24 tokens are 473.1 units for rebuilding history, 186.1 for keeping KV, and 96.2 for keeping KV and drafting. Enable JavaScript to adjust the scenario.</p>
+        <p lang="zh-CN">默认示例。输入为 512 个 token、1 个请求、草稿接受概率为 75% 时，生成 24 个 token 的仿真耗时分别为 473.1（重建历史）、186.1（保留 KV）、96.2（保留 KV 并起草）个时间单位。启用 JavaScript 即可调节场景。</p>
+      </div>
+    </noscript>
+
+    <section class="workbench" id="simulator" aria-label="Inference comparison" data-label="comparison" hidden>
+      <form class="controls" id="controls">
+        <div class="section-heading control-heading">
+          <h2 data-copy="scenario">Scenario</h2>
+          <button type="reset" data-copy="reset">Reset</button>
+        </div>
+        <div class="knobs">
+          <div class="knob">
+            <div class="input-caption">
+              <label for="prompt-length" data-copy="prompt">Prompt tokens</label>
+              <output id="prompt-value" for="prompt-length" aria-live="off">512</output>
+            </div>
+            <input id="prompt-length" name="prompt" type="range" min="64" max="2048" step="1" value="512" aria-describedby="scenario-note">
+          </div>
+          <div class="knob">
+            <div class="input-caption">
+              <label for="batch-size" data-copy="batch">Concurrent requests</label>
+              <output id="batch-value" for="batch-size" aria-live="off">1</output>
+            </div>
+            <input id="batch-size" name="batch" type="range" min="1" max="8" step="1" value="1" aria-describedby="scenario-note">
+          </div>
+          <div class="knob">
+            <div class="input-caption">
+              <label for="draft-acceptance" data-copy="acceptance">Draft token pass rate</label>
+              <output id="acceptance-value" for="draft-acceptance" aria-live="off">75%</output>
+            </div>
+            <input id="draft-acceptance" name="acceptance" type="range" min="0" max="100" step="1" value="75" aria-describedby="acceptance-note">
+          </div>
+        </div>
+        <p class="form-note" id="scenario-note" data-copy="scenarioNote">All requests start together. Each generates 24 tokens.</p>
+        <p id="acceptance-note" class="sr-only" data-copy="acceptanceNote">The probability that one draft token passes, given that the earlier draft tokens passed.</p>
+      </form>
+
+      <div class="results">
+        <div class="section-heading results-heading">
+          <h2 data-copy="timeTitle">Time to 24 tokens</h2>
+          <span class="scope" data-copy="timeScope">Simulated · per request</span>
+        </div>
+        <p class="finding" id="finding" role="status" aria-atomic="true"></p>
+        <figure class="time-chart" aria-labelledby="time-caption">
+          <figcaption id="time-caption" class="chart-key">
+            <span><i class="phase-key" aria-hidden="true"></i><span data-copy="first">First token</span></span>
+            <span><i class="decode-key" aria-hidden="true"></i><span data-copy="remaining">Remaining tokens</span></span>
+            <span class="units" data-copy="units">Normalized time units</span>
+          </figcaption>
+          <div class="time-axis" aria-hidden="true"><span>0</span><span></span><span></span><span></span></div>
+          <ul class="time-lanes" role="list">
+            <li class="time-lane" data-strategy="rebuild">
+              <div class="lane-heading">
+                <strong data-copy="rebuild">Rebuild history</strong>
+                <div class="total"><span class="sr-only" data-copy="total">Total</span> <span data-metric="total"></span></div>
+              </div>
+              <div class="bar-track" aria-hidden="true">
+                <span class="gridline one-third"></span><span class="gridline two-thirds"></span>
+                <span class="bar-first"></span><span class="bar-decode"></span>
+              </div>
+              <div class="lane-breakdown">
+                <span><span data-metric="first"></span> <span data-copy="firstShort">to first</span></span>
+                <span><span data-metric="remaining"></span> <span data-copy="remainingShort">for the rest</span></span>
+              </div>
+            </li>
+            <li class="time-lane" data-strategy="retain">
+              <div class="lane-heading">
+                <strong data-copy="retain">Keep KV</strong>
+                <div class="total"><span class="sr-only" data-copy="total">Total</span> <span data-metric="total"></span></div>
+              </div>
+              <div class="bar-track" aria-hidden="true">
+                <span class="gridline one-third"></span><span class="gridline two-thirds"></span>
+                <span class="bar-first"></span><span class="bar-decode"></span>
+              </div>
+              <div class="lane-breakdown">
+                <span><span data-metric="first"></span> <span data-copy="firstShort">to first</span></span>
+                <span><span data-metric="remaining"></span> <span data-copy="remainingShort">for the rest</span></span>
+              </div>
+            </li>
+            <li class="time-lane" data-strategy="draft">
+              <div class="lane-heading">
+                <strong data-copy="draft">Keep KV and draft</strong>
+                <div class="total"><span class="sr-only" data-copy="total">Total</span> <span data-metric="total"></span></div>
+              </div>
+              <div class="bar-track" aria-hidden="true">
+                <span class="gridline one-third"></span><span class="gridline two-thirds"></span>
+                <span class="bar-first"></span><span class="bar-decode"></span>
+              </div>
+              <div class="lane-breakdown">
+                <span><span data-metric="first"></span> <span data-copy="firstShort">to first</span></span>
+                <span><span data-metric="remaining"></span> <span data-copy="remainingShort">for the rest</span></span>
+              </div>
+            </li>
+          </ul>
+        </figure>
+      </div>
+    </section>
+
+    <div class="effects" id="effects" hidden>
+      <section aria-labelledby="draft-title">
+        <div class="section-heading">
+          <h2 id="draft-title" data-copy="prefixTitle">Which drafts get through?</h2>
+          <span class="scope" data-copy="calculated">Simulated</span>
+        </div>
+        <p data-copy="prefixIntro">The target keeps the passing draft prefix. If the answer has room, it replaces the first rejected draft or adds a bonus token when all four pass.</p>
+        <ol class="prefix-strip" aria-label="Probability of accepting each draft position" data-label="prefix" role="list">
+          <li><div><span data-copy="position1">Draft 1</span><strong data-survival="1"></strong></div><span class="prefix-track" aria-hidden="true"><i></i></span></li>
+          <li><div><span data-copy="position2">Draft 2</span><strong data-survival="2"></strong></div><span class="prefix-track" aria-hidden="true"><i></i></span></li>
+          <li><div><span data-copy="position3">Draft 3</span><strong data-survival="3"></strong></div><span class="prefix-track" aria-hidden="true"><i></i></span></li>
+          <li><div><span data-copy="position4">Draft 4</span><strong data-survival="4"></strong></div><span class="prefix-track" aria-hidden="true"><i></i></span></li>
+        </ol>
+        <p class="round-summary"><span data-copy="roundPrefix">After the first token, expect</span> <strong id="draft-rounds"></strong> <span data-copy="roundCount">verification rounds</span></p>
+      </section>
+
+      <section aria-labelledby="memory-title">
+        <div class="section-heading">
+          <h2 id="memory-title" data-copy="memoryTitle">What stays in memory?</h2>
+          <span class="scope" data-copy="calculated">Simulated</span>
+        </div>
+        <p data-copy="memoryIntro">One KV row represents a token’s saved work. The totals add the most rows each request keeps. Rebuilding keeps zero between rounds.</p>
+        <dl class="memory-list">
+          <div><dt data-copy="rebuild">Rebuild history</dt><dd id="rebuild-rows"></dd></div>
+          <div><dt data-copy="retain">Keep KV</dt><dd id="retain-rows"></dd></div>
+          <div><dt data-copy="draft">Keep KV and draft</dt><dd id="draft-rows"></dd></div>
+        </dl>
+      </section>
+    </div>
+
+    <section class="source-map" id="source-map" aria-labelledby="source-title">
+      <div class="section-heading">
+        <h2 id="source-title" data-copy="sourceTitle">Read the real engine</h2>
+        <a href="https://github.com/deepseek-ai/DeepInfer/blob/700814822b63fd04b73146b7deb346380cd90351/README.md#L9-L29" data-copy="upstream">Official DeepInfer</a>
+      </div>
+      <p data-copy="sourceIntro">The course follows DeepInfer’s public offline runtime. Use these entry points to connect each design choice and its cost to the implementation.</p>
+      <table class="decision-table" role="table" aria-labelledby="source-title">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader" data-copy="decision">Decision</th>
+            <th scope="col" role="columnheader" data-copy="choice">Alternatives and choice</th>
+            <th scope="col" role="columnheader" data-copy="impact">Impact and boundary</th>
+            <th scope="col" role="columnheader" data-copy="reading">Read</th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          <tr role="row">
+            <th scope="row" role="rowheader" data-copy="decisionPhase">Read, then generate</th>
+            <td role="cell" data-copy="choicePhase">Prefill reads the prompt and produces the first token. Decode uses a separate path for later tokens.</td>
+            <td role="cell" data-copy="impactPhase">Prompt length changes the first wait. The three simulated paths share that first-token cost.</td>
+            <td role="cell"><a href="https://github.com/StarlightDamian/learn-deepinfer/blob/main/t02-prefill-decode/README.md" data-href-zh="https://github.com/StarlightDamian/learn-deepinfer/blob/main/t02-prefill-decode/README.zh.md" data-copy="tick02">T02 · Prefill and decode</a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader" data-copy="decisionCache">Keep history</th>
+            <td role="cell" data-copy="choiceCache">Compare rebuilding history each round with keeping attention keys and values (KV). DeepInfer stores these in pages.</td>
+            <td role="cell" data-copy="impactCache">Reuse removes repeated work and keeps rows in memory. Real layouts, precision and temporary state determine bytes.</td>
+            <td role="cell"><a href="https://github.com/StarlightDamian/learn-deepinfer/blob/main/t03-cache-pages/README.md" data-href-zh="https://github.com/StarlightDamian/learn-deepinfer/blob/main/t03-cache-pages/README.zh.md" data-copy="tick03">T03 · Cache pages</a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader" data-copy="decisionDraft">Verify several at once</th>
+            <td role="cell" data-copy="choiceDraft">Compare choosing one target token at a time with drafting a block and verifying it with the target model.</td>
+            <td role="cell" data-copy="impactDraft">A passing prefix saves later rounds. Drafting and extra verification work still use time.</td>
+            <td role="cell"><a href="https://github.com/StarlightDamian/learn-deepinfer/blob/main/t09-speculative-decoding/README.md" data-href-zh="https://github.com/StarlightDamian/learn-deepinfer/blob/main/t09-speculative-decoding/README.zh.md" data-copy="tick09">T09 · Speculative decoding</a></td>
+          </tr>
+          <tr role="row">
+            <th scope="row" role="rowheader" data-copy="decisionBudget">Budget verification</th>
+            <td role="cell" data-copy="choiceBudget">The simulator verifies four drafts each round. DeepInfer can size its verification budget and assign it across requests.</td>
+            <td role="cell" data-copy="impactBudget">DSpark’s scheduler uses estimated prefix acceptance and profiled device costs. The chart uses fixed illustrative costs.</td>
+            <td role="cell"><a href="https://github.com/StarlightDamian/learn-deepinfer/blob/main/t10-verification-budget/README.md" data-href-zh="https://github.com/StarlightDamian/learn-deepinfer/blob/main/t10-verification-budget/README.zh.md" data-copy="tick10">T10 · Verification budget</a><a href="https://github.com/deepseek-ai/DeepInfer/blob/700814822b63fd04b73146b7deb346380cd90351/csrc/engine/mtp_varlen.hpp#L160-L279" data-copy="scheduler">Upstream budget code</a></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <details class="assumptions">
+      <summary data-copy="model">How the simulator calculates these numbers</summary>
+      <div>
+        <p data-copy="modelScope">The toy uses a single batch with a common prompt length and 24 generated tokens per request. It keeps the chosen batch cost throughout. It starts with a fresh prompt and omits queuing, external cache hits and model quality. The timings describe an individual request; batch completion depends on the last request to finish.</p>
+        <p data-copy="modelInputs">Let P be prompt tokens, B be concurrent requests, and a be the probability that the next draft passes given its earlier drafts passed. The toy uses these same settings until the request ends.</p>
+        <ul>
+          <li><span data-copy="modelScale">Batch cost factor and average history</span> <code>s = 1 + 0.24(B − 1), H = P + 12</code>.</li>
+          <li><span data-copy="modelFirst">Time to the first token</span> <code>F = 2 + (P/48)s</code>.</li>
+          <li><span data-copy="modelRound">Time per later round with KV, a rebuild, or four drafts</span> <code>c = 4 + (H/148)s</code>, <code>c + (H/42)s</code>, <code>c + 2 + 0.22 × 4 × B</code>.</li>
+          <li><span data-copy="modelOrdinary">Each ordinary strategy spends 23 later rounds. With drafts, one round emits k tokens with probability</span> <code>a^(k−1)(1−a)</code> <span data-copy="modelProbability">for k = 1–4, and emits five with probability</span> <code>a⁴</code>. <span data-copy="modelExpected">Expected rounds for n tokens left satisfy</span> <code>R(0) = 0</code>, <code>R(n) = 1 + Σ Pr(k)R(max(0, n − k))</code>. <span data-copy="modelRemaining">Multiply R(23) by the verification round cost.</span></li>
+          <li><span data-copy="modelMemory">The retaining paths each keep</span> <code>B × (P + 23)</code> <span data-copy="modelMemoryEnd">rows in total when summing each request’s maximum retained history. This counts the target’s committed rows. It omits the final output token, draft scratch, and other temporary state.</span></li>
+        </ul>
+      </div>
+    </details>
+
+    <section class="slides" id="slides" aria-labelledby="slides-title">
+      <h2 id="slides-title" data-copy="slidesTitle">Download the slides</h2>
+      <div>
+        <a href="./slides/learn-deepinfer.en.pptx" download><span data-copy="slidesEn">English PowerPoint</span> <span aria-hidden="true">↓</span></a>
+        <a href="./slides/learn-deepinfer.zh.pptx" download><span data-copy="slidesZh">Simplified Chinese PowerPoint</span> <span aria-hidden="true">↓</span></a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
